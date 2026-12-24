@@ -4,6 +4,8 @@ local matricula = nil
 Citizen.CreateThread(function()
     while ESX == nil do
         TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
+        -- ESX Legacy no longer answers that event
+        if ESX == nil then ESX = exports['es_extended']:getSharedObject() end
         Citizen.Wait(0)
     end
 
@@ -55,29 +57,8 @@ spawnDeleters = function()
                     local plate = ESX.Game.GetVehicleProperties(car).plate
                     ESX.TriggerServerCallback('nek_vs:isYourCar', function(cb)
                         if cb then
-                            local carname = string.lower(GetDisplayNameFromVehicleModel(ESX.Game.GetVehicleProperties(car).model))
-                            for i, e in pairs(Config['VS']['Cars']) do
-                                local car2 = nil
-                                if e.model == carname then
-                                    car2 = e
-                                    local finalprice = car2.price * Config['VS']['Sellers']['Percentage'] / 100
-                                    TaskLeaveVehicle(entity, car)
-                                    Wait(500)
-                                    TriggerServerEvent('nek_vs:sellVehicle', finalprice, plate)
-                                    Wait(500)
-                                    NetworkFadeOutEntity(car, true, true)
-                                    Wait(1000)
-                                    ESX.Game.DeleteVehicle(car)
-                                    SendNUIMessage({
-                                        show = true;
-                                        text = finalprice.. "💲 ➡️ 💰";
-                                    })
-                                    Wait(3000)
-                                    SendNUIMessage({
-                                        show = false;
-                                    })
-                                end
-                            end
+                            -- The server checks it, pays and answers with nek_vs:sold
+                            TriggerServerEvent('nek_vs:sellVehicle', plate)
                         else
                             -- If you want to code, do it here
                         end
@@ -88,6 +69,26 @@ spawnDeleters = function()
         Wait(msec)
     end
 end
+
+RegisterNetEvent('nek_vs:sold', function(price)
+    local ped = PlayerPedId()
+    local car = GetVehiclePedIsIn(ped, false)
+    if car ~= 0 then
+        TaskLeaveVehicle(ped, car)
+        Wait(1000)
+        NetworkFadeOutEntity(car, true, true)
+        Wait(1000)
+        ESX.Game.DeleteVehicle(car)
+    end
+    SendNUIMessage({
+        show = true;
+        text = price .. "💲 ➡️ 💰";
+    })
+    Wait(3000)
+    SendNUIMessage({
+        show = false;
+    })
+end)
 
 deleteNearbyVehicles = function(radius)
     local playerPed = PlayerPedId()
@@ -220,7 +221,9 @@ driveTest = function(model, spawner)
     end
 end
 
-ConceMenu = function(model, model2, price, hash, spawner)
+-- index is the position of the car in Config['VS']['Cars']: the server reads the price from there
+ConceMenu = function(index)
+    local car = Config['VS']['Cars'][index]
     local elements = Config['VS']['Menu']
 
     ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'menu', 
@@ -233,11 +236,11 @@ ConceMenu = function(model, model2, price, hash, spawner)
     local data = data.current.value
 
     if data == 'money' or data == 'bank' then
-        TriggerServerEvent('nek_vs:buyCar', model, model2, price, hash, data, matricula, spawner)
+        TriggerServerEvent('nek_vs:buyCar', index, data, matricula)
         ESX.UI.Menu.CloseAll()
     elseif data == 'test' then
         ESX.UI.Menu.CloseAll()
-        driveTest(model2, spawner)
+        driveTest(car['model'], car['spawner'])
     elseif data == 'plate' then
         ESX.UI.Menu.Open('dialog', GetCurrentResourceName(), 'menu2',
         {
@@ -273,6 +276,11 @@ ConceMenu = function(model, model2, price, hash, spawner)
     end)
 end
 
+-- The plate is taken: forget it, so that the next purchase does not ask for it again
+RegisterNetEvent('nek_vs:plateRefused', function()
+    matricula = nil
+end)
+
 local vehicle = nil
 RegisterNetEvent('nek_vs:giveCar', function(model, plate, spawner)
     ESX.Game.SpawnVehicle(model, vector3(Config['VS']['Spawners'][spawner]['x'], Config['VS']['Spawners'][spawner]['y'], Config['VS']['Spawners'][spawner]['z']), Config['VS']['Spawners'][spawner]['r'], function(veh)
@@ -282,7 +290,6 @@ RegisterNetEvent('nek_vs:giveCar', function(model, plate, spawner)
         SetVehicleNumberPlateText(veh, tostring(plate))
     end)
     Wait(2500)
-    TriggerServerEvent('nek_vs:carInDb', {model = GetHashKey(model), plate = plate})
     ESX.ShowNotification(_('vehReceived'))
     matricula = nil
 end)
@@ -305,11 +312,11 @@ Citizen.CreateThread(function()
                             Wait(3500)
                             ESX.TriggerServerCallback('nek_vs:checkLicense', function(cb) 
                                 if cb then
-                                    ConceMenu(v['label'], v['model'], v['price'], GetHashKey(v['model']), v['spawner'])
+                                    ConceMenu(k)
                                 end
                             end, Config['VS']['LicenseRequired'])
                         else
-                            ConceMenu(v['label'], v['model'], v['price'], GetHashKey(v['model']), v['spawner'])
+                            ConceMenu(k)
                         end
                     end
                 end

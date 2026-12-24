@@ -9,6 +9,7 @@ Locales['es'] = {
     ['notPersPlate'] = "En esta ciudad no estan permitidas las matriculas personalizadas",
     ['vehReceived'] = "Vehiculo ~g~Entregado~w~.",
     ['verLicense'] = "Verificando Licencia...",
+    ['tooFar'] = "Estas demasiado lejos del vehiculo",
     ['notHaveLicense'] = "No tienes la licencia de conducir",
     ['getCarPlate'] = "obtuvo un vehiculo con matricula",
     ['getVehicle_1'] = "Has recibido un vehiculo -- Matricula: ",

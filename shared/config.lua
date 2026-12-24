@@ -1,5 +1,5 @@
 Config = {}
-Config['Version'] = 3.2 -- DON'T TOUCH THIS
+Config['Version'] = 3.3 -- DON'T TOUCH THIS
 Config['Locale'] = 'en' -- es // en
 
 Config['EnableWebhook'] = false

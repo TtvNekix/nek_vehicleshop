@@ -9,6 +9,7 @@ Locales['en'] = {
 	['notPersPlate'] = "There is no custom plates avalible in this city",
 	['vehReceived'] = "~g~You have received ~w~ your vehicle",
 	['vehLicense'] = "Checking for your driving license...",
+	['tooFar'] = "You are too far from the vehicle",
 	['notHaveLicense'] = "You don't have a driving license",
 	['getCarPlate'] = "obtain a car with a plate",
 	['getVehicle_1'] = "You recived a vehicle -- Plate: ",
